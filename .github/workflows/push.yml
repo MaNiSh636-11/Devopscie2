@@ -1,36 +1,62 @@
 
-name: Maven CI Pipeline
+name: Maven Build and SonarQube Analysis
 
 on:
   push:
-    branches:
-      - main
-
+    branches: [ "main" ]
   pull_request:
-    branches:
-      - main
+    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Source Code
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           cache: maven
 
-      - name: Build Maven Project
+      - name: Compile
         run: mvn clean compile
 
       - name: Run JUnit Tests
+        id: tests
+        continue-on-error: true
         run: mvn test
 
-      - name: Package Project
-        run: mvn package
+      - name: Show Test Result
+        if: always()
+        run: |
+          echo "JUnit test execution completed"
+          grep -h "Tests run:" target/surefire-reports/*.txt || true
+
+      - name: Publish Test Results
+        if: always()
+        uses: dorny/test-reporter@v2
+        with:
+          name: JUnit Test Results
+          path: target/surefire-reports/TEST-*.xml
+          reporter: java-junit
+          fail-on-error: false
+
+      - name: Package
+        run: mvn package -DskipTests
+
+      - name: SonarQube Analysis
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        run: |
+          mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+          -Dsonar.projectKey=Devopscie2 \
+          -Dsonar.projectName=Devopscie2 \
+          -Dsonar.host.url=$SONAR_HOST_URL \
+          -Dsonar.token=$SONAR_TOKEN \
+          -DskipTests

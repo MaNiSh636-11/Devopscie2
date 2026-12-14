@@ -20,21 +20,21 @@ pipeline {
         stage('Compile') {
             steps {
                 echo 'Compiling Maven project'
-                sh 'mvn clean compile'
+                bat 'mvn clean compile'
             }
         }
 
         stage('Test') {
             steps {
                 echo 'Running JUnit tests'
-                sh 'mvn test'
+                bat 'mvn test'
             }
         }
 
         stage('Package') {
             steps {
                 echo 'Packaging Maven project'
-                sh 'mvn package'
+                bat 'mvn package'
             }
         }
     }

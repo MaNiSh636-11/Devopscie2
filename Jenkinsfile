@@ -10,6 +10,7 @@ pipeline {
 
     stages {
 
+        // 1. Checkout
         stage('Checkout') {
             steps {
                 echo 'Checking out source code'
@@ -17,6 +18,7 @@ pipeline {
             }
         }
 
+        // 2. Compile
         stage('Compile') {
             steps {
                 echo 'Compiling Maven project'
@@ -24,23 +26,34 @@ pipeline {
             }
         }
 
+        // 3. Test
         stage('Test') {
             steps {
                 echo 'Running JUnit tests'
 
-                // Continue even if one test fails
-                catchError(buildResult: 'SUCCESS', stageResult: 'SUCCESS') {
-                    bat 'mvn test'
+                script {
+                    int testExitCode = bat(
+                        script: 'mvn test',
+                        returnStatus: true
+                    )
+
+                    echo "Maven test exit code: ${testExitCode}"
+
+                    if (testExitCode != 0) {
+                        echo 'Some test cases failed. Continuing pipeline.'
+                    } else {
+                        echo 'All test cases passed.'
+                    }
                 }
 
-                // Display test results
-                junit testResults: 'target/surefire-reports/*.xml',
+                junit testResults: 'target/surefire-reports/TEST-*.xml',
                       allowEmptyResults: false
 
-                echo 'JUnit testing completed'
+                echo 'JUnit test execution completed.'
             }
         }
 
+        // 4. Package
         stage('Package') {
             steps {
                 echo 'Packaging Maven project'
@@ -48,6 +61,7 @@ pipeline {
             }
         }
 
+        // 5. SonarQube Analysis
         stage('SonarQube Analysis') {
             steps {
                 echo 'Starting SonarQube Analysis'
@@ -58,6 +72,7 @@ pipeline {
             }
         }
 
+        // 6. Quality Gate
         stage('Quality Gate') {
             steps {
                 echo 'Waiting for SonarQube Quality Gate result'
@@ -79,6 +94,7 @@ pipeline {
         }
     }
 
+    // Post Actions
     post {
 
         success {

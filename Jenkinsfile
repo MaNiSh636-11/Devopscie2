@@ -42,14 +42,16 @@ pipeline {
             steps {
                 echo 'Starting SonarQube Analysis'
 
-                withSonarQubeEnv('SonarQube') {
-                    bat 'mvn sonar:sonar -Dsonar.projectKey=Devopscie2 -Dsonar.projectName=Devopscie2'
+                withSonarQubeEnv('SonarQube-Local') {
+                    bat 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=Devopscie2 -Dsonar.projectName=Devopscie2'
                 }
             }
         }
 
         stage('Quality Gate') {
             steps {
+                echo 'Checking SonarQube Quality Gate'
+
                 timeout(time: 5, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
                 }
@@ -58,13 +60,15 @@ pipeline {
     }
 
     post {
+
         success {
             echo 'BUILD SUCCESSFUL!'
-            echo 'SonarQube Analysis Completed!'
+            echo 'SonarQube Analysis Completed Successfully!'
         }
 
         failure {
             echo 'BUILD FAILED!'
+            echo 'Please check Console Output for errors.'
         }
 
         always {

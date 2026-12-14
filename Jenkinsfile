@@ -50,25 +50,40 @@ pipeline {
 
         stage('Quality Gate') {
             steps {
-                echo 'Checking SonarQube Quality Gate'
+                echo 'Waiting for SonarQube Quality Gate result'
 
-                timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                timeout(time: 10, unit: 'MINUTES') {
+                    script {
+                        def qg = waitForQualityGate()
+
+                        echo "SonarQube Quality Gate Status: ${qg.status}"
+
+                        if (qg.status != 'OK') {
+                            error "Quality Gate Failed: ${qg.status}"
+                        }
+
+                        echo 'SonarQube Quality Gate PASSED!'
+                    }
                 }
             }
         }
     }
 
     post {
-
         success {
             echo 'BUILD SUCCESSFUL!'
-            echo 'SonarQube Analysis Completed Successfully!'
+            echo 'SONARQUBE ANALYSIS SUCCESSFUL!'
+            echo 'QUALITY GATE PASSED!'
         }
 
         failure {
             echo 'BUILD FAILED!'
             echo 'Please check Console Output for errors.'
+        }
+
+        aborted {
+            echo 'BUILD ABORTED!'
+            echo 'Check SonarQube webhook and Quality Gate status.'
         }
 
         always {

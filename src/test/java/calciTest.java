@@ -1,6 +1,4 @@
 
-//package manish;
-
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,7 +18,8 @@ public class calciTest {
 
     @Test
     public void testMultiplication() {
-        assertEquals(50, c.multiply(10, 5));
+        assertEquals(60, c.multiply(10, 5)); 
+        // FAIL intentionally: actual result is 50
     }
 
     @Test
